@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resume Screening System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-image: url('/static/background.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+        }
+        
+        .content-overlay {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .skill-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            margin: 2px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .matched { background-color: #10b981; color: white; }
+        .missing { background-color: #ef4444; color: white; }
+        .extra { background-color: #3b82f6; color: white; }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-file-alt text-3xl"></i>
+                    <h1 class="text-2xl font-bold">Resume Screening System</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm opacity-90">AI-Powered Candidate Evaluation</span>
+                    <button onclick="showHelp()" class="bg-white text-purple-600 px-4 py-2 rounded-lg hover:bg-gray-100 transition">
+                        <i class="fas fa-question-circle mr-2"></i>Help
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 content-overlay rounded-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <!-- Upload Section -->
+            <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                <h2 class="text-xl font-bold mb-6 text-gray-800">
+                    <i class="fas fa-upload text-purple-600 mr-2"></i>Upload Resume
+                </h2>
+                
+                <form id="uploadForm" enctype="multipart/form-data" class="space-y-4">
+                    <!-- File Upload -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Resume File (PDF or DOCX)
+                        </label>
+                        <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-purple-500 transition">
+                            <input type="file" id="resumeFile" name="file" accept=".pdf,.docx" class="hidden" required>
+                            <label for="resumeFile" class="cursor-pointer">
+                                <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-2"></i>
+                                <p class="text-gray-600">Click to upload or drag and drop</p>
+                                <p class="text-sm text-gray-500 mt-1">PDF, DOCX (MAX. 10MB)</p>
+                            </label>
+                        </div>
+                        <div id="fileName" class="mt-2 text-sm text-green-600 hidden"></div>
+                    </div>
+
+                    <!-- Job Description -->
+                    <div>
+                        <label for="jobDescription" class="block text-sm font-medium text-gray-700 mb-2">
+                            Job Description
+                        </label>
+                        <textarea id="jobDescription" name="job_description" rows="4" 
+                                  class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                  placeholder="Paste the job description here..."
+                                  required></textarea>
+                    </div>
+
+                    <!-- Required Skills -->
+                    <div>
+                        <label for="requiredSkills" class="block text-sm font-medium text-gray-700 mb-2">
+                            Required Skills (comma-separated)
+                        </label>
+                        <input type="text" id="requiredSkills" name="required_skills" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               placeholder="e.g., Python, JavaScript, SQL, AWS"
+                               required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submitBtn" 
+                            class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-medium">
+                        <i class="fas fa-search mr-2"></i>Analyze Resume
+                    </button>
+                </form>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden text-center py-8">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+                    <p class="mt-4 text-gray-600">Analyzing resume...</p>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="bg-white rounded-xl shadow-lg p-6 card-hover">
+                <h2 class="text-xl font-bold mb-6 text-gray-800">
+                    <i class="fas fa-chart-line text-purple-600 mr-2"></i>Screening Results
+                </h2>
+                
+                <div id="resultsContainer" class="hidden">
+                    <!-- Candidate Info -->
+                    <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                        <h3 class="font-semibold text-gray-800 mb-2">Candidate Information</h3>
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <div><strong>Name:</strong> <span id="candidateName"></span></div>
+                            <div><strong>Email:</strong> <span id="candidateEmail"></span></div>
+                            <div><strong>Phone:</strong> <span id="candidatePhone"></span></div>
+                            <div><strong>Experience:</strong> <span id="candidateExperience"></span></div>
+                        </div>
+                    </div>
+
+                    <!-- Overall Score -->
+                    <div class="mb-6 text-center">
+                        <h3 class="font-semibold text-gray-800 mb-4">Overall Score</h3>
+                        <div class="relative inline-block">
+                            <svg class="progress-ring" width="120" height="120">
+                                <circle class="text-gray-200" stroke="currentColor" stroke-width="8" fill="transparent" r="52" cx="60" cy="60"></circle>
+                                <circle id="progressCircle" class="progress-ring-circle text-purple-600" stroke="currentColor" stroke-width="8" fill="transparent" r="52" cx="60" cy="60" stroke-dasharray="326.73" stroke-dashoffset="326.73"></circle>
+                            </svg>
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <span id="overallScore" class="text-2xl font-bold text-gray-800">0%</span>
+                            </div>
+                        </div>
+                        <div id="recommendation" class="mt-4 px-4 py-2 rounded-full text-sm font-medium"></div>
+                    </div>
+
+                    <!-- Component Scores -->
+                    <div class="mb-6">
+                        <h3 class="font-semibold text-gray-800 mb-3">Component Scores</h3>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Skill Match</span>
+                                <div class="flex items-center">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2 mr-2">
+                                        <div id="skillMatchBar" class="bg-green-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    <span id="skillMatchScore" class="text-sm font-medium">0%</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Experience</span>
+                                <div class="flex items-center">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2 mr-2">
+                                        <div id="experienceBar" class="bg-blue-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    <span id="experienceScore" class="text-sm font-medium">0%</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Education</span>
+                                <div class="flex items-center">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2 mr-2">
+                                        <div id="educationBar" class="bg-purple-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    <span id="educationScore" class="text-sm font-medium">0%</span>
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-gray-600">Semantic Match</span>
+                                <div class="flex items-center">
+                                    <div class="w-32 bg-gray-200 rounded-full h-2 mr-2">
+                                        <div id="semanticBar" class="bg-orange-500 h-2 rounded-full" style="width: 0%"></div>
+                                    </div>
+                                    <span id="semanticScore" class="text-sm font-medium">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Skills Analysis -->
+                    <div class="mb-6">
+                        <h3 class="font-semibold text-gray-800 mb-3">Skills Analysis</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <h4 class="text-sm font-medium text-green-700 mb-1">Matched Skills</h4>
+                                <div id="matchedSkills" class="flex flex-wrap"></div>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-red-700 mb-1">Missing Skills</h4>
+                                <div id="missingSkills" class="flex flex-wrap"></div>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-blue-700 mb-1">Additional Skills</h4>
+                                <div id="extraSkills" class="flex flex-wrap"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Export Button -->
+                    <button onclick="exportResults()" class="w-full bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 transition">
+                        <i class="fas fa-download mr-2"></i>Export Results
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="text-center py-12">
+                    <i class="fas fa-clipboard-list text-6xl text-gray-300 mb-4"></i>
+                    <p class="text-gray-500">Upload a resume to see screening results</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 max-w-md mx-4">
+            <h3 class="text-lg font-bold mb-4">How to Use</h3>
+            <ol class="space-y-2 text-sm text-gray-600">
+                <li>1. Upload a resume file (PDF or DOCX)</li>
+                <li>2. Paste the job description</li>
+                <li>3. Enter required skills (comma-separated)</li>
+                <li>4. Click "Analyze Resume" to get results</li>
+                <li>5. Review the comprehensive screening report</li>
+            </ol>
+            <button onclick="closeHelp()" class="mt-4 w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700">
+                Got it!
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentResults = null;
+
+        // File upload handling
+        document.getElementById('resumeFile').addEventListener('change', function(e) {
+            const fileName = e.target.files[0]?.name;
+            if (fileName) {
+                document.getElementById('fileName').textContent = `Selected: ${fileName}`;
+                document.getElementById('fileName').classList.remove('hidden');
+            }
+        });
+
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = document.getElementById('submitBtn');
+            const loadingState = document.getElementById('loadingState');
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
+            loadingState.classList.remove('hidden');
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    currentResults = result;
+                    displayResults(result);
+                } else {
+                    alert(`Error: ${result.error}`);
+                }
+            } catch (error) {
+                alert(`Network error: ${error.message}`);
+            } finally {
+                // Reset loading state
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-search mr-2"></i>Analyze Resume';
+                loadingState.classList.add('hidden');
+            }
+        });
+
+        function displayResults(result) {
+            // Hide empty state, show results
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('resultsContainer').classList.remove('hidden');
+            
+            // Candidate info
+            document.getElementById('candidateName').textContent = result.candidate_name;
+            document.getElementById('candidateEmail').textContent = result.email || 'Not found';
+            document.getElementById('candidatePhone').textContent = result.phone || 'Not found';
+            document.getElementById('candidateExperience').textContent = result.experience ? 
+                result.experience.substring(0, 100) + '...' : 'Not found';
+            
+            // Overall score
+            const overallScore = result.overall_score;
+            document.getElementById('overallScore').textContent = `${overallScore}%`;
+            
+            // Update progress circle
+            const circle = document.getElementById('progressCircle');
+            const circumference = 2 * Math.PI * 52;
+            const offset = circumference - (overallScore / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            // Recommendation
+            const recommendationEl = document.getElementById('recommendation');
+            recommendationEl.textContent = result.recommendation;
+            
+            // Color code recommendation
+            if (overallScore >= 85) {
+                recommendationEl.className = 'mt-4 px-4 py-2 rounded-full text-sm font-medium bg-green-100 text-green-800';
+            } else if (overallScore >= 70) {
+                recommendationEl.className = 'mt-4 px-4 py-2 rounded-full text-sm font-medium bg-blue-100 text-blue-800';
+            } else if (overallScore >= 55) {
+                recommendationEl.className = 'mt-4 px-4 py-2 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800';
+            } else {
+                recommendationEl.className = 'mt-4 px-4 py-2 rounded-full text-sm font-medium bg-red-100 text-red-800';
+            }
+            
+            // Component scores (if available)
+            if (result.component_scores) {
+                updateComponentBar('skillMatch', result.component_scores.skill_match || 0, 'green');
+                updateComponentBar('experience', result.component_scores.experience || 0, 'blue');
+                updateComponentBar('education', result.component_scores.education || 0, 'purple');
+                updateComponentBar('semantic', result.component_scores.semantic_match || 0, 'orange');
+            }
+            
+            // Skills
+            displaySkills('matchedSkills', result.skills || [], 'matched');
+            displaySkills('missingSkills', [], 'missing'); // Would need from API
+            displaySkills('extraSkills', [], 'extra'); // Would need from API
+            
+            // Add fade-in animation
+            document.getElementById('resultsContainer').classList.add('fade-in');
+        }
+
+        function updateComponentBar(prefix, score, color) {
+            const bar = document.getElementById(`${prefix}Bar`);
+            const scoreEl = document.getElementById(`${prefix}Score`);
+            
+            bar.style.width = `${score}%`;
+            scoreEl.textContent = `${score}%`;
+            
+            // Update color based on score
+            if (score >= 80) {
+                bar.className = `bg-${color}-500 h-2 rounded-full`;
+            } else if (score >= 60) {
+                bar.className = `bg-${color}-400 h-2 rounded-full`;
+            } else {
+                bar.className = `bg-${color}-300 h-2 rounded-full`;
+            }
+        }
+
+        function displaySkills(elementId, skills, type) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+            
+            skills.forEach(skill => {
+                const span = document.createElement('span');
+                span.className = `skill-tag ${type}`;
+                span.textContent = skill;
+                container.appendChild(span);
+            });
+        }
+
+        function exportResults() {
+            if (!currentResults) return;
+            
+            const dataStr = JSON.stringify(currentResults, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `resume_screening_${Date.now()}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+        }
+
+        function showHelp() {
+            document.getElementById('helpModal').classList.remove('hidden');
+        }
+
+        function closeHelp() {
+            document.getElementById('helpModal').classList.add('hidden');
+        }
+
+        // Drag and drop functionality
+        const dropZone = document.querySelector('.border-dashed');
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-purple-500', 'bg-purple-50');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-purple-500', 'bg-purple-50');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-purple-500', 'bg-purple-50');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('resumeFile').files = files;
+                const event = new Event('change', { bubbles: true });
+                document.getElementById('resumeFile').dispatchEvent(event);
+            }
+        });
+    </script>
+</body>
+</html>
